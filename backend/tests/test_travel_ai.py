@@ -415,6 +415,21 @@ class TravelAiTests(unittest.TestCase):
         self.assertEqual(self.client.delete(f"/itineraries/{itin_id}").status_code, 204)
         self.assertEqual(self.client.delete(f"/budgets/{bud_id}").status_code, 204)
 
+    def test_vercel_entrypoint_and_postgres_url_normalization(self) -> None:
+        from app.config import Settings
+
+        s = Settings(database_url="postgres://user:pass@db.example.com:5432/travelmate?sslmode=require")
+        self.assertTrue(s.resolved_database_url.startswith("postgresql+psycopg2://"))
+
+        root_dir = BACKEND_DIR.parent
+        if str(root_dir) not in sys.path:
+            sys.path.insert(0, str(root_dir))
+        from api.index import app as vercel_app
+
+        vercel_client = TestClient(vercel_app)
+        self.assertEqual(vercel_client.get("/health").status_code, 200)
+        self.assertEqual(vercel_client.get("/chat/status").status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -47,6 +47,11 @@ export default function SettingsPage() {
                 </div>
               ))}
             </div>
+            {dbStatus.note && (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-900">
+                {dbStatus.note}
+              </p>
+            )}
           </div>
         )}
 

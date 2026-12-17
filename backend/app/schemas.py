@@ -342,4 +342,6 @@ class DatabaseStatusResponse(BaseModel):
 
     connected: bool
     dialect: str
+    persistent: bool = True
+    note: str | None = None
     tables: dict[str, int]

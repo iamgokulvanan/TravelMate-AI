@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import os
 from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,7 +9,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import Base, engine, get_db
+from app.database import engine, ensure_tables, get_db
 from app.models import BudgetRecord, ChatMessageRecord, ItineraryRecord, Trip, User
 from app.routers import auth, budgets, chat, explore, itineraries, trips
 from app.schemas import DatabaseStatusResponse
@@ -31,7 +32,7 @@ API_PREFIXES = (
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     """Ensure database tables exist on application startup."""
-    Base.metadata.create_all(bind=engine)
+    ensure_tables()
     yield
 
 
@@ -74,9 +75,18 @@ def database_status(db: Session = Depends(get_db)) -> DatabaseStatusResponse:
         "itineraries": int(db.scalar(select(func.count()).select_from(ItineraryRecord)) or 0),
         "budgets": int(db.scalar(select(func.count()).select_from(BudgetRecord)) or 0),
     }
+    dialect = engine.dialect.name
+    is_vercel_tmp = os.environ.get("VERCEL") == "1" and dialect == "sqlite"
+    note = (
+        "Using temporary /tmp SQLite on Vercel. Set DATABASE_URL or POSTGRES_URL in Vercel Environment Variables for persistent cloud PostgreSQL."
+        if is_vercel_tmp
+        else None
+    )
     return DatabaseStatusResponse(
         connected=True,
-        dialect=engine.dialect.name,
+        dialect=dialect,
+        persistent=not is_vercel_tmp,
+        note=note,
         tables=counts,
     )
 

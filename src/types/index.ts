@@ -249,5 +249,7 @@ export interface SavedBudgetRecord {
 export interface DatabaseStatus {
   connected: boolean
   dialect: string
+  persistent?: boolean
+  note?: string | null
   tables: Record<string, number>
 }

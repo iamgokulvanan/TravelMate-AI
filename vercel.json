@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/auth/(.*)", "destination": "/api/index.py" },
+    { "source": "/trips", "destination": "/api/index.py" },
+    { "source": "/trips/(.*)", "destination": "/api/index.py" },
+    { "source": "/chat/(.*)", "destination": "/api/index.py" },
+    { "source": "/explore/(.*)", "destination": "/api/index.py" },
+    { "source": "/itineraries", "destination": "/api/index.py" },
+    { "source": "/itineraries/(.*)", "destination": "/api/index.py" },
+    { "source": "/budgets", "destination": "/api/index.py" },
+    { "source": "/budgets/(.*)", "destination": "/api/index.py" },
+    { "source": "/db/(.*)", "destination": "/api/index.py" },
+    { "source": "/health", "destination": "/api/index.py" },
+    { "source": "/docs", "destination": "/api/index.py" },
+    { "source": "/openapi.json", "destination": "/api/index.py" },
+    { "source": "/((?!assets/|images/|api/).*)", "destination": "/index.html" }
+  ]
+}
