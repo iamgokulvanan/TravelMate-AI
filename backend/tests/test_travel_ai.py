@@ -216,7 +216,7 @@ class TravelAiTests(unittest.TestCase):
         fake_client.interactions.create.return_value = SimpleNamespace(
             id="int-bad", output_text="{not-valid-json"
         )
-        with patch("app.services.travel_ai.genai.Client", return_value=fake_client):
+        with patch("google.genai.Client", return_value=fake_client):
             app.dependency_overrides[get_ai_service] = lambda: GeminiTravelPlannerService(
                 api_key="test-key"
             )
@@ -226,7 +226,7 @@ class TravelAiTests(unittest.TestCase):
     def test_api_failure_returns_502(self) -> None:
         fake_client = MagicMock()
         fake_client.interactions.create.side_effect = RuntimeError("Upstream Gemini timeout")
-        with patch("app.services.travel_ai.genai.Client", return_value=fake_client):
+        with patch("google.genai.Client", return_value=fake_client):
             app.dependency_overrides[get_ai_service] = lambda: GeminiTravelPlannerService(
                 api_key="test-key"
             )
@@ -257,7 +257,7 @@ class TravelAiTests(unittest.TestCase):
                     budget=budget,
                 ),
             )
-            with patch("app.services.travel_ai.genai.Client", return_value=fake_client):
+            with patch("google.genai.Client", return_value=fake_client):
                 app.dependency_overrides[get_ai_service] = lambda: GeminiTravelPlannerService(
                     api_key="test-key"
                 )
@@ -289,7 +289,7 @@ class TravelAiTests(unittest.TestCase):
                 budget=8000.0,
             ),
         )
-        with patch("app.services.travel_ai.genai.Client", return_value=followup_client):
+        with patch("google.genai.Client", return_value=followup_client):
             app.dependency_overrides[get_ai_service] = lambda: GeminiTravelPlannerService(
                 api_key="test-key"
             )

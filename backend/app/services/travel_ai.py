@@ -1,7 +1,6 @@
 import json
 import re
 from typing import Any
-from google import genai
 from pydantic import ValidationError
 
 from app.config import settings
@@ -113,6 +112,8 @@ class GeminiTravelPlannerService:
             raise AIConfigurationError(
                 "GEMINI_API_KEY is not configured on the backend. Add it to backend/.env to enable live AI planning."
             )
+
+        from google import genai
 
         client = genai.Client(api_key=self._api_key.strip())
         prompt = _build_prompt(payload)

@@ -15,4 +15,14 @@ const router = createBrowserRouter([
     { path: '/itinerary', element: L(() => import('./pages/Itinerary')) }, { path: '/budget', element: L(() => import('./pages/Budget')) },
     { path: '/explore', element: L(() => import('./pages/Explore')) }, { path: '/dashboard', element: L(() => import('./pages/Dashboard')) },
     { path: '/settings', element: L(() => import('./pages/Settings')) }] }])
-ReactDOM.createRoot(document.getElementById('root')!).render(<Boundary><QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider></Boundary>)
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+})
+
+ReactDOM.createRoot(document.getElementById('root')!).render(<Boundary><QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider></Boundary>)
