@@ -76,16 +76,20 @@ def database_status(db: Session = Depends(get_db)) -> DatabaseStatusResponse:
         "budgets": int(db.scalar(select(func.count()).select_from(BudgetRecord)) or 0),
     }
     dialect = engine.dialect.name
-    is_vercel_tmp = os.environ.get("VERCEL") == "1" and dialect == "sqlite"
-    note = (
-        "Using temporary /tmp SQLite on Vercel. Set DATABASE_URL or POSTGRES_URL in Vercel Environment Variables for persistent cloud PostgreSQL."
-        if is_vercel_tmp
+    is_hosted_tmp = (
+        os.environ.get("VERCEL") == "1"
+        or os.environ.get("RENDER") == "true"
+        or bool(os.environ.get("RENDER_EXTERNAL_URL"))
+    ) and dialect == "sqlite"
+    note = settings.database_config_warning or (
+        "Using temporary /tmp SQLite in hosted mode. Set DATABASE_URL to your PostgreSQL URI for persistent cloud storage."
+        if is_hosted_tmp
         else None
     )
     return DatabaseStatusResponse(
         connected=True,
         dialect=dialect,
-        persistent=not is_vercel_tmp,
+        persistent=not is_hosted_tmp and settings.database_config_warning is None,
         note=note,
         tables=counts,
     )

@@ -430,6 +430,19 @@ class TravelAiTests(unittest.TestCase):
         self.assertEqual(vercel_client.get("/health").status_code, 200)
         self.assertEqual(vercel_client.get("/chat/status").status_code, 200)
 
+    def test_render_entrypoints_frontend_cors_and_invalid_db_guard(self) -> None:
+        from app.config import Settings
+        from app.main import app as backend_app_main
+
+        self.assertIsNotNone(backend_app_main)
+
+        s_cors = Settings(frontend_url="https://travel-mate-ai-beryl.vercel.app/")
+        self.assertIn("https://travel-mate-ai-beryl.vercel.app", s_cors.cors_origins_list)
+
+        s_bad_db = Settings(database_url="sb_publishable_example_key")
+        self.assertIsNotNone(s_bad_db.database_config_warning)
+        self.assertTrue(s_bad_db.resolved_database_url.startswith("sqlite:///"))
+
 
 if __name__ == "__main__":
     unittest.main()

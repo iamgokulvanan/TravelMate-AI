@@ -3,12 +3,28 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+_VALID_DB_PREFIXES = (
+    "sqlite:",
+    "postgres://",
+    "postgresql://",
+    "postgresql+psycopg2://",
+)
+
+
+def _is_hosted() -> bool:
+    return (
+        os.environ.get("VERCEL") == "1"
+        or os.environ.get("RENDER") == "true"
+        or bool(os.environ.get("RENDER_EXTERNAL_URL"))
+    )
+
+
 def _default_database_url() -> str:
     for env_key in ("DATABASE_URL", "POSTGRES_URL", "POSTGRES_PRISMA_URL"):
         val = os.environ.get(env_key, "").strip()
-        if val:
+        if val and val.startswith(_VALID_DB_PREFIXES):
             return val
-    if os.environ.get("VERCEL") == "1":
+    if _is_hosted():
         return "sqlite:////tmp/travelmate.db"
     return "sqlite:///./travelmate.db"
 
@@ -22,12 +38,18 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
     remember_token_expire_days: int = 14
     cookie_name: str = "access_token"
-    cookie_secure: bool = os.environ.get("VERCEL") == "1"
-    cookie_samesite: str = "lax"
+    cookie_secure: bool = _is_hosted()
+    cookie_samesite: str = (
+        "none"
+        if (os.environ.get("RENDER") == "true" or bool(os.environ.get("RENDER_EXTERNAL_URL")))
+        else "lax"
+    )
+    frontend_url: str | None = None
     cors_origins: str = (
         "http://localhost:5173,http://127.0.0.1:5173,"
         "http://localhost:8000,http://127.0.0.1:8000,"
-        "https://travel-mate-ai-phi.vercel.app"
+        "https://travel-mate-ai-phi.vercel.app,"
+        "https://travel-mate-ai-beryl.vercel.app"
     )
 
     # AI, Maps, and Weather keys (optional; loaded strictly from environment)
@@ -43,22 +65,48 @@ class Settings(BaseSettings):
     )
 
     @property
-    def resolved_database_url(self) -> str:
-        url = (
+    def database_config_warning(self) -> str | None:
+        raw = (
             os.environ.get("DATABASE_URL")
             or os.environ.get("POSTGRES_URL")
             or os.environ.get("POSTGRES_PRISMA_URL")
             or self.database_url
         ).strip()
-        if url.startswith("postgres://"):
-            return "postgresql+psycopg2://" + url[len("postgres://") :]
-        if url.startswith("postgresql://"):
-            return "postgresql+psycopg2://" + url[len("postgresql://") :]
-        return url
+        if raw and not raw.startswith(_VALID_DB_PREFIXES):
+            return (
+                "Invalid DATABASE_URL (looks like an API key rather than a postgresql:// connection URI). "
+                "Using temporary SQLite fallback until DATABASE_URL is updated."
+            )
+        return None
+
+    @property
+    def resolved_database_url(self) -> str:
+        raw = (
+            os.environ.get("DATABASE_URL")
+            or os.environ.get("POSTGRES_URL")
+            or os.environ.get("POSTGRES_PRISMA_URL")
+            or self.database_url
+        ).strip()
+        if not raw or not raw.startswith(_VALID_DB_PREFIXES):
+            return "sqlite:////tmp/travelmate.db" if _is_hosted() else "sqlite:///./travelmate.db"
+        if raw.startswith("postgres://"):
+            return "postgresql+psycopg2://" + raw[len("postgres://") :]
+        if raw.startswith("postgresql://"):
+            return "postgresql+psycopg2://" + raw[len("postgresql://") :]
+        return raw
 
     @property
     def cors_origins_list(self) -> list[str]:
-        origins = [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        origins = [origin.strip().rstrip("/") for origin in self.cors_origins.split(",") if origin.strip()]
+        for extra in (
+            self.frontend_url,
+            os.environ.get("FRONTEND_URL"),
+            os.environ.get("RENDER_EXTERNAL_URL"),
+        ):
+            if extra and extra.strip():
+                clean = extra.strip().rstrip("/")
+                if clean not in origins:
+                    origins.append(clean)
         vercel_url = os.environ.get("VERCEL_URL", "").strip()
         if vercel_url:
             https_origin = f"https://{vercel_url}"
