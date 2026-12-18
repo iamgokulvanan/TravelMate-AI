@@ -90,9 +90,17 @@ class Settings(BaseSettings):
         if not raw or not raw.startswith(_VALID_DB_PREFIXES):
             return "sqlite:////tmp/travelmate.db" if _is_hosted() else "sqlite:///./travelmate.db"
         if raw.startswith("postgres://"):
-            return "postgresql+psycopg2://" + raw[len("postgres://") :]
-        if raw.startswith("postgresql://"):
-            return "postgresql+psycopg2://" + raw[len("postgresql://") :]
+            raw = "postgresql+psycopg2://" + raw[len("postgres://") :]
+        elif raw.startswith("postgresql://"):
+            raw = "postgresql+psycopg2://" + raw[len("postgresql://") :]
+
+        # Safely encode unescaped '@' inside DB password (e.g. pass@ -> pass%40)
+        if "://" in raw and "@" in raw:
+            scheme, rest = raw.split("://", 1)
+            creds, host_part = rest.rsplit("@", 1)
+            if ":" in creds and "@" in creds:
+                user, pwd = creds.split(":", 1)
+                raw = f"{scheme}://{user}:{pwd.replace('@', '%40')}@{host_part}"
         return raw
 
     @property

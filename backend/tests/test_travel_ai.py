@@ -443,6 +443,12 @@ class TravelAiTests(unittest.TestCase):
         self.assertIsNotNone(s_bad_db.database_config_warning)
         self.assertTrue(s_bad_db.resolved_database_url.startswith("sqlite:///"))
 
+        s_at_pw = Settings(database_url="postgresql://postgres:Pass@123@db.example.com:5432/postgres")
+        self.assertEqual(
+            s_at_pw.resolved_database_url,
+            "postgresql+psycopg2://postgres:Pass%40123@db.example.com:5432/postgres",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

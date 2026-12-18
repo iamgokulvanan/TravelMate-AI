@@ -48,10 +48,10 @@ def register(payload: RegisterRequest, response: Response, db: Session = Depends
         hashed_password=hash_password(payload.password),
     )
     db.add(user)
+    db.flush()
+    _set_auth_cookie(response, user.id, remember=False)
     db.commit()
     db.refresh(user)
-
-    _set_auth_cookie(response, user.id, remember=False)
     return user
 
 
